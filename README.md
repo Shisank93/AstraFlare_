@@ -31,3 +31,15 @@ Team leadership and AI/ML architecture, research, data preparation, model evalua
 
 ## Limitations
 This is a prototype for decision support, not a validated emergency alert system. Predictions require contextual verification and human judgment. No production uptime or operational accuracy is claimed.
+
+## API validation and testing
+
+The ML service exposes `GET /health`, `POST /predict`, `POST /predict-and-submit`, and `POST /sync-active-anomalies`. Prediction requests validate geographic coordinate ranges. Batch synchronization reports upstream failures rather than marking rejected batches successful.
+
+From the ML directory, run the existing acceptance suite with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The full acceptance suite requires the experiment CSV and trained model artifacts referenced by the tests. Obtain or regenerate these using the dataset preparation and training scripts before running artifact-dependent checks. Test results are not claimed until the suite has been executed.

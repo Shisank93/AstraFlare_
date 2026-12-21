@@ -47,6 +47,10 @@ class FirePredictor:
     """
 
     def __init__(self):
+        self.model_version = "2.2.0-fallback"
+        self.model_name = "AstraFlare-Deterministic-RiskEngine"
+        self.feature_columns = []
+        self.classes = []
         self.model = None
         self.preprocessor = None
         self.metadata = {}
@@ -196,7 +200,7 @@ class FirePredictor:
         # 3. Model Inference if artifact is available
         classification = "UNKNOWN_REQUIRES_REVIEW"
         model_score = 0.5
-        model_status = "active"
+        model_status = "active" if self.model_loaded else "model_unavailable_fallback"
 
         if self.model_loaded and self.feature_columns:
             feat_dict = {
@@ -221,7 +225,7 @@ class FirePredictor:
                 "frp_anomaly_zscore": 0.0,
             }
             # Maintain exact feature ordering
-            feat_df = pd.DataFrame([feat_dict])[self.feature_columns].fillna(0.0)
+            feat_df = pd.DataFrame([feat_dict])[self.feature_columns].replace([np.inf, -np.inf], np.nan).fillna(0.0)
             try:
                 proc_X = self.preprocessor.transform(feat_df)
                 pred_label = self.model.predict(proc_X)[0]
@@ -279,7 +283,7 @@ class FirePredictor:
             "features_used": {
                 "max_frp": frp,
                 "max_brightness": brightness,
-                "industrial_distance_m": round(min_dist_m, 1),
+                "industrial_distance_m": round(min_dist_m, 1) if math.isfinite(min_dist_m) else None,
                 "land_cover_code": land_cover_code,
                 "historical_count_30d": historical_count_30d,
             },

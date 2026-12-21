@@ -11,7 +11,7 @@ import json
 import requests
 from typing import List, Optional, Dict, Any
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import uvicorn
 
 from model import predictor
@@ -28,8 +28,8 @@ DEMO_PATH = os.path.join(os.path.dirname(__file__), "data/processed/demonstratio
 
 class AnomalyInput(BaseModel):
     anomaly_id: Optional[int] = None
-    latitude: float
-    longitude: float
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
     frp: Optional[float] = 0.0
     brightness: Optional[float] = 300.0
     satellite: Optional[str] = "VIIRS"
@@ -187,6 +187,8 @@ def sync_active_anomalies(limit: int = 50, day_range: int = 1):
             json={"predictions": predictions},
             timeout=30,
         )
+        if not batch_resp.ok:
+            raise HTTPException(status_code=502, detail="Backend rejected prediction batch")
         batch_data = batch_resp.json()
 
         return {
@@ -194,8 +196,10 @@ def sync_active_anomalies(limit: int = 50, day_range: int = 1):
             "total_evaluated": len(predictions),
             "backend_verification": batch_data,
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        raise HTTPException(status_code=502, detail="Backend communication failed") from e
 
 
 if __name__ == "__main__":
